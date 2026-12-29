@@ -1,23 +1,9 @@
-# Python bytecode & virtual environments
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
 venv/
-env/
-
-# Local environment files & secrets
+.venv/
+__pycache__/
+*.pyc
 .env
-.env.*
-
-# Local SQLite database files (auto-created on startup)
-mathhub_multiuser.db
-*.db-journal
-*.db-wal
-*.db-shm
-
-# OS / editor artifacts
-.DS_Store
-Thumbs.db
-.vscode/
 .idea/
+.vscode/
+*.db
+*.sqlite3
