@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Register · MathHub{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+
+{% block content %}
+<main class="auth-shell">
+  <section class="auth-brand-panel" aria-label="About MathHub">
+    <div class="brand-lockup brand-lockup--light">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M5 12h14" />
+        </svg>
+      </div>
+      <span class="brand-name">MathHub</span>
+    </div>
+
+    <h1 class="brand-headline">Create your student workspace in seconds.</h1>
+    <p class="brand-copy">
+      Every account gets its own encrypted login credentials and a private calculation log stored securely in SQLite.
+    </p>
+
+    <ul class="brand-features">
+      <li>
+        <span class="feature-dot" aria-hidden="true"></span>
+        Werkzeug salted password hashing
+      </li>
+      <li>
+        <span class="feature-dot" aria-hidden="true"></span>
+        CSRF-protected forms and API calls
+      </li>
+      <li>
+        <span class="feature-dot" aria-hidden="true"></span>
+        Exact decimal arithmetic on the server
+      </li>
+    </ul>
+  </section>
+
+  <section class="auth-card-panel">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <div class="brand-lockup brand-lockup--mobile">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M5 12h14" />
+            </svg>
+          </div>
+          <span class="brand-name">MathHub</span>
+        </div>
+        <h2>Create student account</h2>
+        <p class="auth-subtitle">Register to start calculating and tracking your history.</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="alert-stack" role="alert">
+            {% for category, message in messages %}
+              <div class="alert alert--{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('register') }}" class="auth-form" id="registerForm" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-group">
+          <label for="name">Student name</label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            value="{{ form_data.name }}"
+            placeholder="Aarav Sharma"
+            autocomplete="name"
+            maxlength="100"
+            required
+          />
+          <span class="field-error" id="nameError"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            value="{{ form_data.email }}"
+            placeholder="student@university.edu"
+            autocomplete="email"
+            maxlength="254"
+            required
+          />
+          <span class="field-error" id="emailError"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-with-action">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="At least 6 characters"
+              autocomplete="new-password"
+              minlength="6"
+              maxlength="128"
+              required
+            />
+            <button
+              type="button"
+              class="input-action-btn"
+              data-toggle-password="password"
+              aria-label="Show password"
+            >
+              Show
+            </button>
+          </div>
+          <span class="field-error" id="passwordError"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="confirm_password">Confirm password</label>
+          <div class="input-with-action">
+            <input
+              type="password"
+              id="confirm_password"
+              name="confirm_password"
+              placeholder="Re-enter your password"
+              autocomplete="new-password"
+              required
+            />
+            <button
+              type="button"
+              class="input-action-btn"
+              data-toggle-password="confirm_password"
+              aria-label="Show password"
+            >
+              Show
+            </button>
+          </div>
+          <span class="field-error" id="confirmPasswordError"></span>
+        </div>
+
+        <button type="submit" class="btn btn--primary btn--full">Register</button>
+      </form>
+
+      <p class="auth-footer">
+        Already have an account?
+        <a href="{{ url_for('login') }}" class="text-link">Log in here</a>
+      </p>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const registerForm = document.getElementById("registerForm");
+  if (registerForm) {
+    registerForm.addEventListener("submit", function (event) {
+      let hasError = false;
+
+      const fields = [
+        { input: "name", error: "nameError" },
+        { input: "email", error: "emailError" },
+        { input: "password", error: "passwordError" },
+        { input: "confirm_password", error: "confirmPasswordError" },
+      ];
+
+      fields.forEach(({ input, error }) => {
+        document.getElementById(input).classList.remove("is-invalid");
+        document.getElementById(error).textContent = "";
+      });
+
+      const nameEl = document.getElementById("name");
+      const emailEl = document.getElementById("email");
+      const passwordEl = document.getElementById("password");
+      const confirmEl = document.getElementById("confirm_password");
+
+      const name = nameEl.value.trim();
+      const email = emailEl.value.trim();
+      const password = passwordEl.value;
+      const confirmPassword = confirmEl.value;
+
+      if (!name || name.length < 2) {
+        document.getElementById("nameError").textContent =
+          "Student name must be at least 2 characters.";
+        nameEl.classList.add("is-invalid");
+        hasError = true;
+      }
+
+      if (!email) {
+        document.getElementById("emailError").textContent =
+          "Email address is required.";
+        emailEl.classList.add("is-invalid");
+        hasError = true;
+      } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        document.getElementById("emailError").textContent =
+          "Please enter a valid email address.";
+        emailEl.classList.add("is-invalid");
+        hasError = true;
+      }
+
+      if (!password) {
+        document.getElementById("passwordError").textContent =
+          "Password is required.";
+        passwordEl.classList.add("is-invalid");
+        hasError = true;
+      } else if (password.length < 6) {
+        document.getElementById("passwordError").textContent =
+          "Password must be at least 6 characters long.";
+        passwordEl.classList.add("is-invalid");
+        hasError = true;
+      }
+
+      if (!confirmPassword) {
+        document.getElementById("confirmPasswordError").textContent =
+          "Please confirm your password.";
+        confirmEl.classList.add("is-invalid");
+        hasError = true;
+      } else if (password && password !== confirmPassword) {
+        document.getElementById("confirmPasswordError").textContent =
+          "Passwords do not match.";
+        confirmEl.classList.add("is-invalid");
+        hasError = true;
+      }
+
+      if (hasError) {
+        event.preventDefault();
+      }
+    });
+  }
+</script>
+{% endblock %}

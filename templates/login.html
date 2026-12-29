@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Log In · MathHub{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+
+{% block content %}
+<main class="auth-shell">
+  <section class="auth-brand-panel" aria-label="About MathHub">
+    <div class="brand-lockup brand-lockup--light">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M5 12h14" />
+        </svg>
+      </div>
+      <span class="brand-name">MathHub</span>
+    </div>
+
+    <h1 class="brand-headline">Accurate subtraction, backed by your personal history.</h1>
+    <p class="brand-copy">
+      Perform decimal and negative subtractions through a live Flask API and keep every calculation safely tied to your student account.
+    </p>
+
+    <ul class="brand-features">
+      <li>
+        <span class="feature-dot" aria-hidden="true"></span>
+        Instant client-server results with Fetch API
+      </li>
+      <li>
+        <span class="feature-dot" aria-hidden="true"></span>
+        Private SQLite history isolated per student
+      </li>
+      <li>
+        <span class="feature-dot" aria-hidden="true"></span>
+        Search, reuse, delete, and CSV export
+      </li>
+    </ul>
+  </section>
+
+  <section class="auth-card-panel">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <div class="brand-lockup brand-lockup--mobile">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M5 12h14" />
+            </svg>
+          </div>
+          <span class="brand-name">MathHub</span>
+        </div>
+        <h2>Welcome back</h2>
+        <p class="auth-subtitle">Sign in to open your subtraction dashboard.</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="alert-stack" role="alert">
+            {% for category, message in messages %}
+              <div class="alert alert--{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('login') }}" class="auth-form" id="loginForm" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            value="{{ email_value }}"
+            placeholder="student@university.edu"
+            autocomplete="email"
+            required
+          />
+          <span class="field-error" id="loginEmailError"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-with-action">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              class="input-action-btn"
+              data-toggle-password="password"
+              aria-label="Show password"
+            >
+              Show
+            </button>
+          </div>
+          <span class="field-error" id="loginPasswordError"></span>
+        </div>
+
+        <button type="submit" class="btn btn--primary btn--full">Log In</button>
+      </form>
+
+      <p class="auth-footer">
+        New to MathHub?
+        <a href="{{ url_for('register') }}" class="text-link">Create a student account</a>
+      </p>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const loginForm = document.getElementById("loginForm");
+  if (loginForm) {
+    loginForm.addEventListener("submit", function (event) {
+      let hasError = false;
+      const emailInput = document.getElementById("email");
+      const passwordInput = document.getElementById("password");
+      const emailErr = document.getElementById("loginEmailError");
+      const passwordErr = document.getElementById("loginPasswordError");
+
+      emailErr.textContent = "";
+      passwordErr.textContent = "";
+      emailInput.classList.remove("is-invalid");
+      passwordInput.classList.remove("is-invalid");
+
+      const email = emailInput.value.trim();
+      if (!email) {
+        emailErr.textContent = "Email address is required.";
+        emailInput.classList.add("is-invalid");
+        hasError = true;
+      } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        emailErr.textContent = "Please enter a valid email address.";
+        emailInput.classList.add("is-invalid");
+        hasError = true;
+      }
+
+      if (!passwordInput.value) {
+        passwordErr.textContent = "Password is required.";
+        passwordInput.classList.add("is-invalid");
+        hasError = true;
+      }
+
+      if (hasError) {
+        event.preventDefault();
+      }
+    });
+  }
+</script>
+{% endblock %}

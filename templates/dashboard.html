@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard · MathHub{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+
+{% block content %}
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="{{ url_for('dashboard') }}" class="brand-lockup" aria-label="MathHub Dashboard">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M5 12h14" />
+        </svg>
+      </div>
+      <span class="brand-name">MathHub</span>
+    </a>
+
+    <div class="topbar-actions">
+      <div class="user-chip" title="{{ user.email }}">
+        <span class="user-avatar" aria-hidden="true">{{ user.name[:1]|upper }}</span>
+        <span class="user-meta">
+          <span class="user-name">{{ user.name }}</span>
+          <span class="user-email">{{ user.email }}</span>
+        </span>
+      </div>
+
+      <form method="POST" action="{{ url_for('logout') }}" class="logout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn--ghost">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          Logout
+        </button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main class="dashboard-container">
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="alert-stack" role="alert">
+        {% for category, message in messages %}
+          <div class="alert alert--{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Welcome + Summary Metrics -->
+  <section class="welcome-section">
+    <div class="welcome-copy">
+      <h1>Welcome, {{ user.name }}!</h1>
+      <p>Run subtraction calculations via the Flask API and manage your private history.</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Calculations</span>
+        <span class="stat-value tabular" id="totalCalculationsCount">{{ total_calculations }}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Latest Result</span>
+        <span class="stat-value stat-value--accent tabular" id="latestResultStat">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace Grid -->
+  <div class="workspace-grid">
+    <!-- Subtraction Calculator Card -->
+    <section class="card calculator-card" aria-labelledby="calculatorHeading">
+      <div class="card-header">
+        <div>
+          <h2 id="calculatorHeading">Subtraction Calculator</h2>
+          <p class="card-subtitle">Computes <strong>A − B</strong> on the Python server and saves to SQLite.</p>
+        </div>
+        <span class="pill-badge">Live API</span>
+      </div>
+
+      <form id="subtractForm" class="calc-form" novalidate>
+        <div class="calc-inputs">
+          <div class="form-group">
+            <label for="num1">First Number (A)</label>
+            <input
+              type="text"
+              id="num1"
+              name="num1"
+              inputmode="decimal"
+              placeholder="e.g. 42.5"
+              autocomplete="off"
+              class="calc-input tabular"
+              required
+            />
+          </div>
+
+          <div class="operator-badge" aria-hidden="true">−</div>
+
+          <div class="form-group">
+            <label for="num2">Second Number (B)</label>
+            <input
+              type="text"
+              id="num2"
+              name="num2"
+              inputmode="decimal"
+              placeholder="e.g. -12.75"
+              autocomplete="off"
+              class="calc-input tabular"
+              required
+            />
+          </div>
+        </div>
+
+        <p class="input-hint">Supports decimal and negative numbers. Empty, non-numeric, NaN, and infinite values are rejected.</p>
+
+        <div class="calc-error" id="calcError" role="alert" hidden></div>
+
+        <div class="calc-actions">
+          <button type="submit" class="btn btn--primary" id="calculateBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <path d="M5 12h14" />
+            </svg>
+            <span id="calculateBtnLabel">Calculate</span>
+          </button>
+          <button type="button" class="btn btn--secondary" id="clearCalcBtn">Clear</button>
+        </div>
+      </form>
+
+      <div class="result-panel" id="resultPanel" aria-live="polite">
+        <div class="result-header">
+          <span class="result-label">Result</span>
+          <span class="result-status" id="resultStatus">Waiting for input</span>
+        </div>
+        <div class="result-equation tabular" id="resultEquation">A − B = ?</div>
+        <div class="result-value tabular" id="resultValue">—</div>
+      </div>
+    </section>
+
+    <!-- Calculation History Card -->
+    <section class="card history-card" aria-labelledby="historyHeading">
+      <div class="card-header history-header">
+        <div>
+          <h2 id="historyHeading">Calculation History</h2>
+          <p class="card-subtitle">Only records linked to your account are accessible.</p>
+        </div>
+
+        <a
+          href="{{ url_for('export_history') }}"
+          class="btn btn--secondary"
+          id="exportCsvBtn"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Export CSV
+        </a>
+      </div>
+
+      <div class="history-toolbar">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Search by ID, number, result, or date..."
+            aria-label="Search calculation history"
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            class="search-clear-btn"
+            id="clearSearchBtn"
+            aria-label="Clear search"
+            hidden
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>First Number</th>
+              <th>Second Number</th>
+              <th>Result</th>
+              <th>Date &amp; Time (UTC)</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <tr>
+              <td colspan="6" class="table-empty">Loading your calculation history...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="history-footer">
+        <span id="historySummary">Showing 0 calculations</span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" hidden>
+  <div class="modal-card">
+    <h3 id="deleteModalTitle">Delete calculation?</h3>
+    <p id="deleteModalMessage">This record will be permanently removed from your history.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn--secondary" id="cancelDeleteBtn">Cancel</button>
+      <button type="button" class="btn btn--danger" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notifications -->
+<div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

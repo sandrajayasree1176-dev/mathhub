@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: mathhub
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      # To persist SQLite data across redeploys/restarts, upgrade plan from free
+      # to starter, uncomment the disk section below, and enable DATABASE_PATH:
+      # - key: DATABASE_PATH
+      #   value: /var/data/mathhub_multiuser.db
+    # disk:
+    #   name: mathhub-sqlite
+    #   mountPath: /var/data
+    #   sizeGB: 1
